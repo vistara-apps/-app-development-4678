@@ -1,10 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, Bell, BarChart3, Users, Activity } from 'lucide-react';
+import { TrendingUp, TrendingDown, Bell, BarChart3, Users, Activity, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { format } from 'date-fns';
+import LoadingSpinner from '../components/LoadingSpinner';
+import SkeletonCard from '../components/SkeletonCard';
+import ProgressBar from '../components/ProgressBar';
+import MetricChart from '../components/MetricChart';
+import EmptyState from '../components/EmptyState';
 
 const Dashboard = () => {
   const { user } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [marketData, setMarketData] = useState({
     totalMentions: 12487,
     sentimentScore: 0.72,
@@ -75,6 +82,30 @@ const Dashboard = () => {
     return 'Neutral';
   };
 
+  // Simulate loading
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setLoading(false);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    setRefreshing(false);
+  };
+
+  // Sample chart data
+  const mentionTrendData = [
+    { label: 'Mon', value: 1200 },
+    { label: 'Tue', value: 1450 },
+    { label: 'Wed', value: 1100 },
+    { label: 'Thu', value: 1650 },
+    { label: 'Fri', value: 1247 },
+  ];
+
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -89,50 +120,112 @@ const Dashboard = () => {
   return (
     <div className="min-h-screen py-8">
       <div className="container">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Welcome back, {user.email}</h1>
-          <p className="text-slate-400">Here's what's happening in the crypto market today</p>
+        <div className="mb-8 fade-in">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-4xl font-bold mb-2 gradient-text">Welcome back, {user.email}</h1>
+              <p className="text-slate-400 text-lg">Here's what's happening in the crypto market today</p>
+            </div>
+            <button 
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="btn btn-secondary"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </button>
+          </div>
         </div>
 
         {/* Metrics Overview */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="metric-card">
-            <div className="flex items-center justify-between mb-2">
-              <BarChart3 className="h-6 w-6 text-blue-500" />
-              <span className="text-sm text-slate-400">24h</span>
-            </div>
-            <div className="text-2xl font-bold">{marketData.totalMentions.toLocaleString()}</div>
-            <div className="text-sm text-slate-400">Total Mentions</div>
-          </div>
+          {loading ? (
+            <>
+              <SkeletonCard variant="metric" />
+              <SkeletonCard variant="metric" />
+              <SkeletonCard variant="metric" />
+              <SkeletonCard variant="metric" />
+            </>
+          ) : (
+            <>
+              <div className="metric-card slide-in">
+                <div className="flex items-center justify-between mb-2">
+                  <BarChart3 className="h-6 w-6 text-blue-500" />
+                  <span className="text-sm text-slate-400">24h</span>
+                </div>
+                <div className="text-2xl font-bold">{marketData.totalMentions.toLocaleString()}</div>
+                <div className="text-sm text-slate-400">Total Mentions</div>
+                <div className="mt-3">
+                  <ProgressBar 
+                    value={marketData.totalMentions} 
+                    max={15000} 
+                    size="sm" 
+                    showLabel={false}
+                    animated={true}
+                  />
+                </div>
+              </div>
 
-          <div className="metric-card">
-            <div className="flex items-center justify-between mb-2">
-              <TrendingUp className="h-6 w-6 text-green-500" />
-              <span className="text-sm text-slate-400">Overall</span>
-            </div>
-            <div className="text-2xl font-bold sentiment-positive">
-              {(marketData.sentimentScore * 100).toFixed(0)}%
-            </div>
-            <div className="text-sm text-slate-400">Market Sentiment</div>
-          </div>
+              <div className="metric-card slide-in" style={{ animationDelay: '0.1s' }}>
+                <div className="flex items-center justify-between mb-2">
+                  <TrendingUp className="h-6 w-6 text-green-500" />
+                  <span className="text-sm text-slate-400">Overall</span>
+                </div>
+                <div className="text-2xl font-bold sentiment-positive">
+                  {(marketData.sentimentScore * 100).toFixed(0)}%
+                </div>
+                <div className="text-sm text-slate-400">Market Sentiment</div>
+                <div className="mt-3">
+                  <ProgressBar 
+                    value={marketData.sentimentScore * 100} 
+                    max={100} 
+                    size="sm" 
+                    variant="sentiment"
+                    showLabel={false}
+                    animated={true}
+                  />
+                </div>
+              </div>
 
-          <div className="metric-card">
-            <div className="flex items-center justify-between mb-2">
-              <Bell className="h-6 w-6 text-orange-500" />
-              <span className="text-sm text-slate-400">Active</span>
-            </div>
-            <div className="text-2xl font-bold">{marketData.activeAlerts}</div>
-            <div className="text-sm text-slate-400">Alerts</div>
-          </div>
+              <div className="metric-card slide-in" style={{ animationDelay: '0.2s' }}>
+                <div className="flex items-center justify-between mb-2">
+                  <Bell className="h-6 w-6 text-orange-500" />
+                  <span className="text-sm text-slate-400">Active</span>
+                </div>
+                <div className="text-2xl font-bold">{marketData.activeAlerts}</div>
+                <div className="text-sm text-slate-400">Alerts</div>
+                <div className="mt-3">
+                  <ProgressBar 
+                    value={marketData.activeAlerts} 
+                    max={20} 
+                    size="sm" 
+                    variant="warning"
+                    showLabel={false}
+                    animated={true}
+                  />
+                </div>
+              </div>
 
-          <div className="metric-card">
-            <div className="flex items-center justify-between mb-2">
-              <Users className="h-6 w-6 text-purple-500" />
-              <span className="text-sm text-slate-400">Tracked</span>
-            </div>
-            <div className="text-2xl font-bold">{marketData.trackedAccounts}</div>
-            <div className="text-sm text-slate-400">Accounts</div>
-          </div>
+              <div className="metric-card slide-in" style={{ animationDelay: '0.3s' }}>
+                <div className="flex items-center justify-between mb-2">
+                  <Users className="h-6 w-6 text-purple-500" />
+                  <span className="text-sm text-slate-400">Tracked</span>
+                </div>
+                <div className="text-2xl font-bold">{marketData.trackedAccounts}</div>
+                <div className="text-sm text-slate-400">Accounts</div>
+                <div className="mt-3">
+                  <ProgressBar 
+                    value={marketData.trackedAccounts} 
+                    max={500} 
+                    size="sm" 
+                    variant="primary"
+                    showLabel={false}
+                    animated={true}
+                  />
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8">
